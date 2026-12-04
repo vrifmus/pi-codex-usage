@@ -42,7 +42,9 @@ export function formatCodexUsageStatusline(
   const snapshot = selectActiveUsageSnapshot(report, model);
   if (!snapshot?.primary || !snapshot.secondary)
     return formatStatuslineText(ctx, value, model);
-  const [bar, countdown] = value.split(" ", 2);
+  const separator = value.indexOf(" ");
+  const bar = separator < 0 ? value : value.slice(0, separator);
+  const countdown = separator < 0 ? "" : value.slice(separator + 1);
   const barText = formatStatuslineBarText(
     ctx,
     bar ?? "",
@@ -81,20 +83,23 @@ export function formatCodexUsageStatusValue(
     return countdown ? `${percentage} ${countdown}` : percentage;
   }
   const bar = formatDualLimitBar(snapshot.primary, snapshot.secondary);
-  if (isQuotaWindowExhausted(snapshot.primary) && snapshot.primary?.resetAt) {
-    const primaryCountdown = formatResetCountdown(
-      snapshot.primary.resetAt,
-      capturedNow,
-    );
-    const weeklyCountdown = snapshot.secondary?.resetAt
-      ? formatResetCountdown(snapshot.secondary.resetAt, capturedNow)
-      : undefined;
-    return weeklyCountdown
-      ? `${bar} ${primaryCountdown}/${weeklyCountdown}`
-      : `${bar} ${primaryCountdown}`;
-  }
-  const countdown = formatWeeklyResetCountdown(report, model, capturedNow);
-  return countdown ? `${bar} ${countdown}` : bar;
+  const countdowns = [
+    formatLabeledCountdown("5h", snapshot.primary.resetAt, capturedNow),
+    formatLabeledCountdown("week", snapshot.secondary.resetAt, capturedNow),
+  ].filter(Boolean).join(" · ");
+  return countdowns ? `${bar} ${countdowns}` : bar;
+}
+
+function formatLabeledCountdown(label: string, resetAt: number | undefined, now: number): string {
+  if (resetAt === undefined) return "";
+  const remaining = Math.max(0, resetAt - now);
+  const days = Math.floor(remaining / DAY_MS);
+  const hours = Math.floor(remaining / HOUR_MS);
+  const minutes = Math.floor(remaining / MINUTE_MS);
+  if (days) return `${label}: ${days}d ${hours % 24}h`;
+  if (hours) return `${label}: ${hours}h ${minutes % 60}m`;
+  if (minutes) return `${label}: ${minutes}m`;
+  return `${label}: ${Math.floor(remaining / SECOND_MS)}s`;
 }
 
 function formatCreditUsage(
@@ -149,12 +154,17 @@ export function nextResetCountdownDelayMs(
   const resetTimes = [
     hasRateLimitWindow ? weeklyWindow(snapshot)?.resetAt : report.credits?.resetAt,
   ];
-  if (snapshot?.secondary && isQuotaWindowExhausted(snapshot.primary)) {
-    resetTimes.push(snapshot.primary?.resetAt);
-  }
+  const dual = Boolean(snapshot?.primary && snapshot.secondary);
+  if (dual) resetTimes.push(snapshot?.primary?.resetAt);
   const delays = resetTimes
     .filter((resetAt): resetAt is number => resetAt !== undefined)
-    .map((resetAt) => nextResetCountdownDelayForRemainingMs(resetAt - now))
+    .map((resetAt) => {
+      const remaining = resetAt - now;
+      if (!dual) return nextResetCountdownDelayForRemainingMs(remaining);
+      if (remaining <= 0) return undefined;
+      const unit = remaining >= DAY_MS ? HOUR_MS : remaining >= MINUTE_MS ? MINUTE_MS : SECOND_MS;
+      return remaining % unit + 1;
+    })
     .filter((delay): delay is number => delay !== undefined);
   return delays.length > 0 ? Math.min(...delays) : undefined;
 }

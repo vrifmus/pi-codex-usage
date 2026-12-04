@@ -282,14 +282,14 @@ test("uses the subdued bar background while keeping the countdown outside it", (
           snapshots: [
             {
               limitId: "codex",
-              primary: { usedPercent: 0 },
-              secondary: { usedPercent: 0, resetAt: now + 6 * dayMs },
+              primary: { usedPercent: 0, resetAt: now + 2 * hourMs + 900_000 },
+              secondary: { usedPercent: 0, resetAt: now + 5 * dayMs + 21 * hourMs },
             },
           ],
         },
         testCtx,
       ),
-      "<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>██████████</fg></bg> <fg:dim>6d</fg>",
+      "<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>██████████</fg></bg> <fg:dim>5h: 2h 15m · week: 5d 21h</fg>",
     );
   } finally {
     Date.now = originalDateNow;
@@ -314,7 +314,7 @@ test("uses an error background when either quota window is exhausted", () => {
         },
         testCtx,
       ),
-      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▄▄▄▄▄⠀⠀⠀⠀⠀</fg></bg> <fg:dim>5h/7d</fg>",
+      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▄▄▄▄▄⠀⠀⠀⠀⠀</fg></bg> <fg:dim>5h: 5h 0m · week: 7d 0h</fg>",
     );
 
     assert.equal(
@@ -330,7 +330,7 @@ test("uses an error background when either quota window is exhausted", () => {
         },
         testCtx,
       ),
-      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▀▀▀▀▀⠀⠀⠀⠀⠀</fg></bg> <fg:dim>7d</fg>",
+      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▀▀▀▀▀⠀⠀⠀⠀⠀</fg></bg> <fg:dim>week: 7d 0h</fg>",
     );
   } finally {
     Date.now = originalDateNow;
@@ -385,7 +385,7 @@ test("formats reusable compact Codex status values", () => {
       },
       now,
     ),
-    "▀▀▀▀▀⠀⠀⠀⠀⠀ 23h",
+    "▀▀▀▀▀⠀⠀⠀⠀⠀ week: 23h 0m",
   );
 });
 
@@ -404,7 +404,7 @@ test("formats exhausted primary windows with the full dual bar", () => {
       },
       now,
     ),
-    "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h/7d",
+    "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h: 5h 0m · week: 7d 0h",
   );
 
   assert.equal(
@@ -420,7 +420,7 @@ test("formats exhausted primary windows with the full dual bar", () => {
       },
       now,
     ),
-    "▄▄▄▄▄⠀⠀⠀⠀⠀ 7d",
+    "▄▄▄▄▄⠀⠀⠀⠀⠀ week: 7d 0h",
   );
 });
 
@@ -429,13 +429,13 @@ test("uses the exhausted countdown and redraw boundary for rounded zero percent"
   const report = { snapshots: [{
     limitId: "codex",
     primary: { usedPercent: 99.9, resetAt: now + 59 * secondMs + 250 },
-    secondary: { usedPercent: 50, resetAt: now + 7 * dayMs },
+    secondary: { usedPercent: 50, resetAt: now + 7 * dayMs + 500 },
   }] };
-  assert.equal(formatCodexUsageStatusValue(report, now), "▄▄▄▄▄⠀⠀⠀⠀⠀ 59s/7d");
+  assert.equal(formatCodexUsageStatusValue(report, now), "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h: 59s · week: 7d 0h");
   assert.equal(nextResetCountdownDelayMs(report, now), 251);
 });
 
-test("schedules exhausted primary countdown redraws by the nearest reset label", () => {
+test("schedules primary countdown redraws even when quota remains", () => {
   const now = Date.parse("2026-05-28T00:00:00.000Z");
   assert.equal(
     nextResetCountdownDelayMs(
@@ -444,10 +444,10 @@ test("schedules exhausted primary countdown redraws by the nearest reset label",
           {
             limitId: "codex",
             primary: {
-              usedPercent: 100,
+              usedPercent: 50,
               resetAt: now + 59 * secondMs + 250,
             },
-            secondary: { usedPercent: 50, resetAt: now + 7 * dayMs },
+            secondary: { usedPercent: 50, resetAt: now + 7 * dayMs + 500 },
           },
         ],
       },
