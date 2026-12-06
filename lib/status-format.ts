@@ -83,23 +83,26 @@ export function formatCodexUsageStatusValue(
     return countdown ? `${percentage} ${countdown}` : percentage;
   }
   const bar = formatDualLimitBar(snapshot.primary, snapshot.secondary);
-  const countdowns = [
-    formatLabeledCountdown("5h", snapshot.primary.resetAt, capturedNow),
-    formatLabeledCountdown("week", snapshot.secondary.resetAt, capturedNow),
-  ].filter(Boolean).join(" · ");
-  return countdowns ? `${bar} ${countdowns}` : bar;
+  const primary = formatWindowStatus("5h", snapshot.primary, capturedNow);
+  const secondary = formatWindowStatus("7d", snapshot.secondary, capturedNow);
+  return `${bar} ${primary} · ${secondary}`;
 }
 
-function formatLabeledCountdown(label: string, resetAt: number | undefined, now: number): string {
-  if (resetAt === undefined) return "";
+function formatWindowStatus(label: string, window: NormalizedRateLimitWindow, now: number): string {
+  const quota = `${label}: ${Math.round(remainingPercent(window))}% left`;
+  if (window.resetAt === undefined) return quota;
+  return `${quota} (${formatDetailedCountdown(window.resetAt, now)})`;
+}
+
+function formatDetailedCountdown(resetAt: number, now: number): string {
   const remaining = Math.max(0, resetAt - now);
   const days = Math.floor(remaining / DAY_MS);
   const hours = Math.floor(remaining / HOUR_MS);
   const minutes = Math.floor(remaining / MINUTE_MS);
-  if (days) return `${label}: ${days}d ${hours % 24}h`;
-  if (hours) return `${label}: ${hours}h ${minutes % 60}m`;
-  if (minutes) return `${label}: ${minutes}m`;
-  return `${label}: ${Math.floor(remaining / SECOND_MS)}s`;
+  if (days) return `${days}d ${hours % 24}h`;
+  if (hours) return `${hours}h ${minutes % 60}m`;
+  if (minutes) return `${minutes}m`;
+  return `${Math.floor(remaining / SECOND_MS)}s`;
 }
 
 function formatCreditUsage(

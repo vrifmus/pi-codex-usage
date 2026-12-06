@@ -158,7 +158,7 @@ test("aligns empty quota halves and shared error background with rounded zero pe
       assert.equal(formatCodexUsageBar(report), bar);
       assert.equal(
         formatCodexUsageStatusline(report, testCtx),
-        `<fg:accent>codex</fg> <bg:${background}><fg:dim>${bar}</fg></bg>`,
+        `<fg:accent>codex</fg> <bg:${background}><fg:dim>${bar}</fg></bg> <fg:dim>5h: ${window === "primary" ? displayedRemaining : 50}% left · 7d: ${window === "secondary" ? displayedRemaining : 50}% left</fg>`,
       );
     }
     assert.equal(
@@ -182,7 +182,7 @@ test("rounds near-full quota to the nearest of twenty steps without an error bac
     assert.equal(formatCodexUsageBar(report), bar);
     assert.equal(
       formatCodexUsageStatusline(report, testCtx),
-      `<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>${bar}</fg></bg>`,
+      `<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>${bar}</fg></bg> <fg:dim>5h: ${Math.round(100 - usedPercent)}% left · 7d: ${Math.round(100 - usedPercent)}% left</fg>`,
     );
   }
 });
@@ -282,14 +282,14 @@ test("uses the subdued bar background while keeping the countdown outside it", (
           snapshots: [
             {
               limitId: "codex",
-              primary: { usedPercent: 0, resetAt: now + 2 * hourMs + 900_000 },
-              secondary: { usedPercent: 0, resetAt: now + 5 * dayMs + 21 * hourMs },
+              primary: { usedPercent: 45, resetAt: now + 2 * hourMs + 900_000 },
+              secondary: { usedPercent: 15, resetAt: now + 5 * dayMs + 21 * hourMs },
             },
           ],
         },
         testCtx,
       ),
-      "<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>██████████</fg></bg> <fg:dim>5h: 2h 15m · week: 5d 21h</fg>",
+      "<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>█████▙▄▄▖⠀</fg></bg> <fg:dim>5h: 55% left (2h 15m) · 7d: 85% left (5d 21h)</fg>",
     );
   } finally {
     Date.now = originalDateNow;
@@ -314,7 +314,7 @@ test("uses an error background when either quota window is exhausted", () => {
         },
         testCtx,
       ),
-      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▄▄▄▄▄⠀⠀⠀⠀⠀</fg></bg> <fg:dim>5h: 5h 0m · week: 7d 0h</fg>",
+      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▄▄▄▄▄⠀⠀⠀⠀⠀</fg></bg> <fg:dim>5h: 0% left (5h 0m) · 7d: 50% left (7d 0h)</fg>",
     );
 
     assert.equal(
@@ -330,7 +330,7 @@ test("uses an error background when either quota window is exhausted", () => {
         },
         testCtx,
       ),
-      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▀▀▀▀▀⠀⠀⠀⠀⠀</fg></bg> <fg:dim>week: 7d 0h</fg>",
+      "<fg:accent>codex</fg> <bg:toolErrorBg><fg:dim>▀▀▀▀▀⠀⠀⠀⠀⠀</fg></bg> <fg:dim>5h: 50% left · 7d: 0% left (7d 0h)</fg>",
     );
   } finally {
     Date.now = originalDateNow;
@@ -362,10 +362,10 @@ test("all Codex models share the primary quota and codex status label", () => {
     }],
   };
   for (const model of [codexModel, otherCodexModel]) {
-    assert.equal(formatCodexUsageStatusValue(report, model, now), "█████⠀⠀⠀⠀⠀");
+    assert.equal(formatCodexUsageStatusValue(report, model, now), "█████⠀⠀⠀⠀⠀ 5h: 50% left · 7d: 50% left");
     assert.equal(
       formatCodexUsageStatusline(report, testCtx, model),
-      "<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>█████⠀⠀⠀⠀⠀</fg></bg>",
+      "<fg:accent>codex</fg> <bg:userMessageBg><fg:dim>█████⠀⠀⠀⠀⠀</fg></bg> <fg:dim>5h: 50% left · 7d: 50% left</fg>",
     );
   }
 });
@@ -385,7 +385,7 @@ test("formats reusable compact Codex status values", () => {
       },
       now,
     ),
-    "▀▀▀▀▀⠀⠀⠀⠀⠀ week: 23h 0m",
+    "▀▀▀▀▀⠀⠀⠀⠀⠀ 5h: 50% left · 7d: 0% left (23h 0m)",
   );
 });
 
@@ -404,7 +404,7 @@ test("formats exhausted primary windows with the full dual bar", () => {
       },
       now,
     ),
-    "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h: 5h 0m · week: 7d 0h",
+    "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h: 0% left (5h 0m) · 7d: 50% left (7d 0h)",
   );
 
   assert.equal(
@@ -420,7 +420,7 @@ test("formats exhausted primary windows with the full dual bar", () => {
       },
       now,
     ),
-    "▄▄▄▄▄⠀⠀⠀⠀⠀ week: 7d 0h",
+    "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h: 0% left · 7d: 50% left (7d 0h)",
   );
 });
 
@@ -431,7 +431,7 @@ test("uses the exhausted countdown and redraw boundary for rounded zero percent"
     primary: { usedPercent: 99.9, resetAt: now + 59 * secondMs + 250 },
     secondary: { usedPercent: 50, resetAt: now + 7 * dayMs + 500 },
   }] };
-  assert.equal(formatCodexUsageStatusValue(report, now), "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h: 59s · week: 7d 0h");
+  assert.equal(formatCodexUsageStatusValue(report, now), "▄▄▄▄▄⠀⠀⠀⠀⠀ 5h: 0% left (59s) · 7d: 50% left (7d 0h)");
   assert.equal(nextResetCountdownDelayMs(report, now), 251);
 });
 
