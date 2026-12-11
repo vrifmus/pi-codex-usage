@@ -114,9 +114,9 @@ function formatCreditUsage(
 ): string | undefined {
   if (!credits) return undefined;
   const amount = credits.balance !== undefined
-    ? `Credits: ${credits.balance}`
+    ? `Cr: ${credits.balance.toFixed(1)}`
     : alongsideQuota
-      ? `Credits: ${Math.round(credits.remainingPercent)}% left`
+      ? `Cr: ${Math.round(credits.remainingPercent)}% left`
       : `${Math.round(credits.remainingPercent)}%`;
   return !alongsideQuota && credits.resetAt
     ? `${amount} ${formatResetCountdown(credits.resetAt, now)}`

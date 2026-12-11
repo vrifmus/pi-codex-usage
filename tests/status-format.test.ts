@@ -376,11 +376,11 @@ test("shows remaining credits alongside one or both quota windows", () => {
   const secondary = { usedPercent: 50 };
   assert.equal(
     formatCodexUsageStatusValue({ snapshots: [{ limitId: "codex", primary, secondary }], credits }),
-    "█████⠀⠀⠀⠀⠀ 5h: 50% left · 7d: 50% left · Credits: 80% left",
+    "█████⠀⠀⠀⠀⠀ 5h: 50% left · 7d: 50% left · Cr: 80% left",
   );
   assert.equal(
     formatCodexUsageStatusValue({ snapshots: [{ limitId: "codex", primary }], credits }),
-    "50% · Credits: 80% left",
+    "50% · Cr: 80% left",
   );
   assert.equal(formatCodexUsageStatusValue({ snapshots: [], credits }), "80%");
 });
