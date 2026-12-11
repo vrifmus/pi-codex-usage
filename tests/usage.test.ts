@@ -38,6 +38,24 @@ test("normalizes backend primary and secondary windows", () => {
   });
 });
 
+test("shows a backend credit balance when there is no individual spending limit", () => {
+  for (const balance of ["42.5", "0"]) {
+    const report = normalizeBackendPayload({
+      rate_limit: {
+        primary_window: { used_percent: 50 },
+        secondary_window: { used_percent: 50 },
+      },
+      credits: { balance, has_credits: balance !== "0", unlimited: false },
+      spend_control: { individual_limit: null },
+    }, 0, "pi-auth");
+    assert.deepEqual(report.credits, { balance: Number(balance) });
+    assert.equal(
+      formatCodexUsageStatusValue(report, 0),
+      `█████⠀⠀⠀⠀⠀ 5h: 50% left · 7d: 50% left · Credits: ${balance}`,
+    );
+  }
+});
+
 test("normalizes credits-only backend usage", () => {
   const capturedAt = Date.parse("2026-05-28T00:00:00.000Z");
   const report = normalizeBackendPayload(

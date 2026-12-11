@@ -71,11 +71,10 @@ export function formatCodexUsageStatusValue(
   const capturedNow = typeof modelOrNow === "number" ? modelOrNow : now;
   const snapshot = selectActiveUsageSnapshot(report, model);
   if (!snapshot || (!snapshot.primary && !snapshot.secondary)) {
-    return formatCreditUsage(report.credits, capturedNow);
+    return formatCreditUsage(report.credits, capturedNow, false);
   }
-  const creditSuffix = report.credits
-    ? ` · Credits: ${Math.round(report.credits.remainingPercent)}% left`
-    : "";
+  const creditStatus = formatCreditUsage(report.credits, capturedNow, true);
+  const creditSuffix = creditStatus ? ` · ${creditStatus}` : "";
   if (!snapshot.primary || !snapshot.secondary) {
     const window = snapshot.primary ?? snapshot.secondary;
     if (!window) return undefined;
@@ -111,12 +110,17 @@ function formatDetailedCountdown(resetAt: number, now: number): string {
 function formatCreditUsage(
   credits: NormalizedCreditUsage | undefined,
   now: number,
+  alongsideQuota: boolean,
 ): string | undefined {
   if (!credits) return undefined;
-  const percentage = `${Math.round(credits.remainingPercent)}%`;
-  return credits.resetAt
-    ? `${percentage} ${formatResetCountdown(credits.resetAt, now)}`
-    : percentage;
+  const amount = credits.balance !== undefined
+    ? `Credits: ${credits.balance}`
+    : alongsideQuota
+      ? `Credits: ${Math.round(credits.remainingPercent)}% left`
+      : `${Math.round(credits.remainingPercent)}%`;
+  return !alongsideQuota && credits.resetAt
+    ? `${amount} ${formatResetCountdown(credits.resetAt, now)}`
+    : amount;
 }
 
 export function formatWeeklyResetCountdown(

@@ -20,10 +20,10 @@ export type CodexUsageReport = {
   credits?: NormalizedCreditUsage;
 };
 
-export type NormalizedCreditUsage = {
-  remainingPercent: number;
-  resetAt?: number;
-};
+export type NormalizedCreditUsage = (
+  | { remainingPercent: number; balance?: never }
+  | { balance: number; remainingPercent?: never }
+) & { resetAt?: number };
 
 export type NormalizedRateLimitSnapshot = {
   limitId: string;
@@ -135,8 +135,12 @@ function normalizeBackendCredits(
     used === undefined ||
     remaining === undefined ||
     limit <= 0
-  )
-    return undefined;
+  ) {
+    const balance = asNumber(credits?.balance);
+    if (credits?.unlimited === true || balance === undefined || balance < 0)
+      return undefined;
+    return resetAt === undefined ? { balance } : { balance, resetAt };
+  }
   const remainingPercent = Math.min(
     100,
     Math.max(0, (remaining / limit) * 100),
