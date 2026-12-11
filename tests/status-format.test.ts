@@ -370,6 +370,21 @@ test("all Codex models share the primary quota and codex status label", () => {
   }
 });
 
+test("shows remaining credits alongside one or both quota windows", () => {
+  const credits = { remainingPercent: 79.6 };
+  const primary = { usedPercent: 50 };
+  const secondary = { usedPercent: 50 };
+  assert.equal(
+    formatCodexUsageStatusValue({ snapshots: [{ limitId: "codex", primary, secondary }], credits }),
+    "█████⠀⠀⠀⠀⠀ 5h: 50% left · 7d: 50% left · Credits: 80% left",
+  );
+  assert.equal(
+    formatCodexUsageStatusValue({ snapshots: [{ limitId: "codex", primary }], credits }),
+    "50% · Credits: 80% left",
+  );
+  assert.equal(formatCodexUsageStatusValue({ snapshots: [], credits }), "80%");
+});
+
 test("formats reusable compact Codex status values", () => {
   const now = Date.parse("2026-05-28T00:00:00.000Z");
   assert.equal(

@@ -73,6 +73,9 @@ export function formatCodexUsageStatusValue(
   if (!snapshot || (!snapshot.primary && !snapshot.secondary)) {
     return formatCreditUsage(report.credits, capturedNow);
   }
+  const creditSuffix = report.credits
+    ? ` · Credits: ${Math.round(report.credits.remainingPercent)}% left`
+    : "";
   if (!snapshot.primary || !snapshot.secondary) {
     const window = snapshot.primary ?? snapshot.secondary;
     if (!window) return undefined;
@@ -80,12 +83,12 @@ export function formatCodexUsageStatusValue(
     const countdown = window.resetAt
       ? formatResetCountdown(window.resetAt, capturedNow)
       : undefined;
-    return countdown ? `${percentage} ${countdown}` : percentage;
+    return `${countdown ? `${percentage} ${countdown}` : percentage}${creditSuffix}`;
   }
   const bar = formatDualLimitBar(snapshot.primary, snapshot.secondary);
   const primary = formatWindowStatus("5h", snapshot.primary, capturedNow);
   const secondary = formatWindowStatus("7d", snapshot.secondary, capturedNow);
-  return `${bar} ${primary} · ${secondary}`;
+  return `${bar} ${primary} · ${secondary}${creditSuffix}`;
 }
 
 function formatWindowStatus(label: string, window: NormalizedRateLimitWindow, now: number): string {
